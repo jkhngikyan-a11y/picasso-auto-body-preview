@@ -42,7 +42,7 @@ document.querySelectorAll('[data-estimate]').forEach(f => {
   f.addEventListener('submit', async e => {
     e.preventDefault(); const miss = [...f.querySelectorAll('[required]')].filter(i => { const bad = !i.value.trim(); i.setAttribute('aria-invalid', bad); return bad; }); if (miss.length) { tell('Please fill in the marked boxes.', true); miss[0].focus(); return; }
     if (!f.dataset.estimate) { tell('This is a design preview, so nothing was sent. To reach the shop, call 818-994-4900.'); return; }
-    const d = new FormData(f); shots.forEach((s, i) => d.append(`photo${i + 1}`, s.file)); btn.disabled = true; tell('Sending…');
-    try { const r = await fetch(f.dataset.estimate, { method: 'POST', body: d, headers: { Accept: 'application/json' } }); if (!r.ok) throw 0; f.reset(); shots = []; draw(); tell('Got it. We’ll call you with your estimate.'); } catch { tell('That didn’t send. Please try again, or call 818-994-4900.', true); } btn.disabled = false;
+    const d = new FormData(f); d.append('_subject', 'New estimate request'); shots.forEach((s, i) => d.append(`photo${i + 1}`, s.file)); btn.disabled = true; tell('Sending…');
+    try { const r = await fetch(f.dataset.estimate, { method: 'POST', body: d, headers: { Accept: 'application/json' } }); const j = await r.json(); if (!r.ok || String(j.success) !== 'true') throw 0; f.reset(); shots = []; draw(); tell('Got it. We’ll call you with your estimate.'); } catch { tell('That didn’t send. Please try again, or call 818-994-4900.', true); } btn.disabled = false;
   });
 });
