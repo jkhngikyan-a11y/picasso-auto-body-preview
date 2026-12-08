@@ -30,5 +30,19 @@ document.querySelectorAll('[data-slides]').forEach(box => {
   track.addEventListener('scroll', () => { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== at) { at = i; sync(); } }, { passive: true }); addEventListener('resize', () => track.scrollTo({ left: at * track.clientWidth, behavior: 'instant' })); sync();
 });
 document.querySelectorAll('.top details a').forEach(a => a.addEventListener('click', () => { a.closest('details').open = false; }));
-// The form opens the visitor's email app with the answers filled in.
-document.querySelectorAll('[data-mail]').forEach(f => f.addEventListener('submit', e => { e.preventDefault(); location.href = `mailto:${f.dataset.mail}?subject=${encodeURIComponent('Free estimate request')}&body=${encodeURIComponent([...new FormData(f)].map(([k, v]) => `${k}: ${v}`).join('\n'))}`; }));
+// Estimate form: photos are shrunk in the browser, then everything goes to the address in data-estimate. With no address set, nothing is sent and the form says so.
+document.querySelectorAll('[data-estimate]').forEach(f => {
+  const pick = f.querySelector('[type=file]'), list = f.querySelector('.photos ul'), say = f.querySelector('.form__say'), btn = f.querySelector('.btn'); let shots = [];
+  const tell = (t, bad) => { say.textContent = t; say.classList.toggle('is-bad', !!bad); };
+  const small = async file => { try { const b = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); const o = await new Promise(r => c.toBlob(r, 'image/jpeg', .82)); return new File([o], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }); } catch { return file; } };
+  const draw = () => { list.replaceChildren(...shots.map((s, i) => { const li = document.createElement('li'), im = new Image(), x = document.createElement('button'); im.src = s.url; im.alt = `Photo ${i + 1}`; x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', `Remove photo ${i + 1}`); x.onclick = () => { URL.revokeObjectURL(s.url); shots = shots.filter(q => q !== s); draw(); pick.focus(); }; li.append(im, x); return li; })); };
+  const add = async files => { const all = [...files].filter(q => q.type.startsWith('image/') || /\.hei[cf]$/i.test(q.name)), room = 6 - shots.length; tell(all.length < files.length ? 'Only photos can be added.' : all.length > room ? 'Six photos is the most you can add.' : '', true); const ready = await Promise.all(all.slice(0, room).map(small)); shots = [...shots, ...ready.map(file => ({ file, url: URL.createObjectURL(file) }))].slice(0, 6); draw(); };
+  pick.addEventListener('change', () => { const q = [...pick.files]; pick.value = ''; add(q); });
+  const zone = f.querySelector('.photos'); for (const v of ['dragover', 'dragleave', 'drop']) zone.addEventListener(v, e => { e.preventDefault(); zone.classList.toggle('is-over', v === 'dragover'); if (v === 'drop') add(e.dataTransfer.files); });
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); const miss = [...f.querySelectorAll('[required]')].filter(i => { const bad = !i.value.trim(); i.setAttribute('aria-invalid', bad); return bad; }); if (miss.length) { tell('Please fill in the marked boxes.', true); miss[0].focus(); return; }
+    if (!f.dataset.estimate) { tell('This is a design preview, so nothing was sent. To reach the shop, call 818-994-4900.'); return; }
+    const d = new FormData(f); shots.forEach((s, i) => d.append(`photo${i + 1}`, s.file)); btn.disabled = true; tell('Sending…');
+    try { const r = await fetch(f.dataset.estimate, { method: 'POST', body: d, headers: { Accept: 'application/json' } }); if (!r.ok) throw 0; f.reset(); shots = []; draw(); tell('Got it. We’ll call you with your estimate.'); } catch { tell('That didn’t send. Please try again, or call 818-994-4900.', true); } btn.disabled = false;
+  });
+});
