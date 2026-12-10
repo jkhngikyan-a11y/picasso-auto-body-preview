@@ -82,3 +82,22 @@ h1, h2, h3, p, ul, blockquote { margin: 0; padding: 0; } ul { list-style: none; 
 @media (max-width: 1023px) { .shots { height: 62vw; } } @media (max-width: 719px) { .play--panel canvas { height: 420px; } .dent { width: calc(420px * var(--r) * 1.5); } .shots { height: 88vw; } .desk { min-height: 470px; } }
 .box.huge { justify-content: center; gap: 8px; } .box.huge h3 { font-size: clamp(60px, 6vw, 116px); } .pic::after { background: linear-gradient(0deg, rgb(10 10 12 / .94), rgb(10 10 12 / .66) 40%, rgb(10 10 12 / .08) 82%); }
 @media (max-width: 719px) { .box.pic { min-height: 320px; } .box.pic.tall { min-height: 420px; } }
+
+/* Wrap & PPF tile spans the row */
+.w12 { grid-column: 1 / -1; }
+/* flat boxes: a shop photo, tinted to the box colour, fills the middle */
+.tint > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.2); mix-blend-mode: multiply; opacity: .6; -webkit-mask: linear-gradient(transparent 4%, #000 34%, #000 58%, transparent 90%); mask: linear-gradient(transparent 4%, #000 34%, #000 58%, transparent 90%); transition: transform 800ms var(--ease); }
+.tint.red > img { opacity: .7; } .tint.ink > img { mix-blend-mode: screen; opacity: .34; }
+.tint > :not(img) { position: relative; z-index: 1; }
+.huge.tint { justify-content: flex-end; } .huge.tint > img { -webkit-mask: linear-gradient(#000 30%, transparent 78%); mask: linear-gradient(#000 30%, transparent 78%); }
+/* FAQ: question and answer together, a big question mark fills the rest */
+.faq .box { justify-content: flex-start; gap: 14px; } .faq .box::after { content: "?"; position: absolute; right: .04em; bottom: -.2em; font: 400 clamp(150px, 15vw, 280px)/1 var(--big); opacity: .14; pointer-events: none; } .faq .box > * { position: relative; z-index: 1; max-width: 88%; }
+/* wrap feature: the film rolls across the car; PPF is a clear sheen */
+.stage img.film { clip-path: inset(0 100% 0 0); transition: clip-path 1200ms cubic-bezier(.6, 0, .2, 1); } .stage img.film.is-on { clip-path: inset(0); }
+.ppf { pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .85) 50%, transparent 62%) 160% 0 / 300% 100% no-repeat; -webkit-mask: url(img/paint-red.webp?v=2) 0 0 / 100% 100%; mask: url(img/paint-red.webp?v=2) 0 0 / 100% 100%; opacity: 0; }
+.stage.is-ppf .ppf { animation: ppf 1500ms var(--ease) both; } @keyframes ppf { 0% { opacity: 1; background-position: 160% 0; } 80% { opacity: 1; } 100% { opacity: .18; background-position: -60% 0; } }
+.films { display: flex; flex-wrap: wrap; gap: 12px; } .films button { width: 56px; height: 56px; border: 4px solid #fff; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #0002; cursor: pointer; transition: transform 160ms, box-shadow 160ms; } .films button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--ink); }
+@media (hover: hover) and (pointer: fine) { a.tint:hover > img { transform: scale(1.05); } .films button:hover { transform: scale(1.1); } }
+@media (min-width: 1024px) { .play[data-wrap] { display: grid; grid-template-columns: 29% 71%; } .play[data-wrap] .bar { order: -1; flex-direction: column; align-items: stretch; justify-content: center; gap: 22px; padding: 28px; } .play[data-wrap] .say { flex: none; min-height: 3.3em; font-size: clamp(38px, 3.7vw, 72px); } }
+@media (prefers-reduced-motion: reduce) { .stage.is-ppf .ppf { animation: none; opacity: .18; } }
+@media (max-width: 719px) { .tint { min-height: 270px; } .tint > img { opacity: .42; } .tint.red > img { opacity: .5; } .tint.ink > img { opacity: .26; } .huge.tint { min-height: 230px; } }

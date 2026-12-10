@@ -95,3 +95,18 @@ $$('[data-papers]').forEach(box => {
   all.forEach(p => p.addEventListener('click', () => { move(p, p.parentElement === you ? us : you); sync(); p.focus({ preventScroll: true }); }));
   btn.addEventListener('click', () => { const list = $$('[data-paper]', you); if (!list.length) all.forEach(p => move(p, you)); else list.forEach((p, i) => setTimeout(() => { if (p.parentElement === you) move(p, us); sync(); }, still ? 0 : i * 130)); sync(); }); sync();
 });
+
+// Wrap & PPF: pick a color and the film rolls across the car; then add clear film and watch it catch the light.
+$$('[data-wrap]').forEach(box => {
+  const st = $('.stage', box), ppf = $('[data-ppf]', box), sheen = $('.ppf', st); let busy = false, cur = '';
+  say(box, 'Pick a wrap color.');
+  $$('[data-film]', box).forEach(b => b.addEventListener('click', () => {
+    if (busy || b.dataset.film === cur) return; busy = true; cur = b.dataset.film;
+    $$('[data-film]', box).forEach(x => x.setAttribute('aria-pressed', x === b));
+    const im = new Image(); im.className = 'film'; im.alt = ''; im.src = `assets/img/paint-${cur}.webp?v=2`; st.insertBefore(im, sheen); st.classList.remove('is-ppf');
+    const roll = () => requestAnimationFrame(() => requestAnimationFrame(() => im.classList.add('is-on')));
+    im.decode ? im.decode().then(roll, roll) : roll();
+    setTimeout(() => { $$('img.film', st).filter(x => x !== im).forEach(x => x.remove()); busy = false; say(box, 'Wrapped. Your paint is still under there.'); ppf.hidden = false; }, still ? 50 : 1350);
+  }));
+  ppf.addEventListener('click', () => { st.classList.remove('is-ppf'); void st.offsetWidth; st.classList.add('is-ppf'); say(box, 'Clear film on. Chips hit the film, not your paint.'); });
+});
